@@ -10,14 +10,14 @@ env:
   # the broker's compiler (built below) claim to be this one, and `cancho build` of the broker would refuse it.
   # The compiler these sources are written for (also cancho.toml's `cancho`), and the cancho-mqtt commit whose `mqtt.wire` is the other
   # implementation of the byte layout (design section 9, gate 1): the commit cancho-industrial's bundle.toml pins.
-  CLIENT_COMPILER_REV: 6d753f5890b471ee81996e2c266ba08733f9654f
+  CLIENT_COMPILER_REV: 431f76288e9bbcfa361f608e1355b55b2de25523
   BROKER_REV: ac2cde4434279d758dd8b4329a174f1fead6cb57
   # The compiler that broker is written for (its cancho.toml), a different one: the broker is built by it, the client by the one above.
   BROKER_COMPILER_REV: 53499414cc244d613f87c714f2ed2098d6974328
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,7 @@ jobs:
       - name: Build cancho
         if: steps.compiler.outputs.cache-hit != 'true'
         working-directory: cancho
-        run: cargo build --release -p cancho
+        run: sh scripts/build-standalone.sh --seed --rev "$(git rev-parse HEAD)" --out target/release
 
       - name: Format
         working-directory: client
@@ -60,7 +60,7 @@ jobs:
         run: |
           C=${{ github.workspace }}/cancho/target/release/cancho
           $C test src/codec.cho tests/codec_test.cho --std
-          $C test ../cancho-mqtt/src/wire.cho src/codec.cho tests/broker_test.cho --std
+          $C test "$GITHUB_WORKSPACE/cancho-mqtt/src/wire.cho" src/codec.cho tests/broker_test.cho --std
           $C test src/codec.cho src/client.cho tests/client_test.cho --std
 
       - name: Gate, slice 6, the package stores are the stores of the sources, and a program built from the fetched stores is the program built from the sources
